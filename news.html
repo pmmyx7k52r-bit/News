@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Nachrichtenüberblick 1.1.4</title>
+<title>Nachrichtenüberblick 1.1.5</title>
 <style>
   :root {
     --paper: #F4F5F2;
@@ -21,11 +21,11 @@
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--paper); color: var(--ink);
-    font: 16px/1.6 var(--sans);
+    font: 16px/1.5 var(--sans);
     padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
   }
-  main { max-width: 680px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
-  header { border-bottom: 1px solid var(--rule); padding-bottom: 1rem; margin-bottom: 1.5rem;
+  main { max-width: 680px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+  header { border-bottom: 1px solid var(--rule); padding-bottom: .9rem; margin-bottom: 1.25rem;
            display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; justify-content: space-between; }
   h1 { font: 600 1.6rem/1.2 var(--serif); margin: 0; }
   .version { color: var(--muted); font-size: .8rem; }
@@ -33,30 +33,39 @@
     font: inherit; color: var(--accent); background: var(--paper);
     border: 1px solid var(--accent); padding: .4rem .7rem; border-radius: 4px; cursor: pointer;
   }
-  button:disabled { opacity: .5; cursor: default; }
-  button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  section.country { margin-bottom: 2.5rem; }
+  button:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  section.country { margin-bottom: 2.25rem; }
   section[hidden] { display: none; }
   .country-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem;
-                  border-bottom: 1px solid var(--rule); padding-bottom: .5rem; margin-bottom: 1rem; }
-  h2.country-name { font: 600 1.35rem/1.2 var(--serif); margin: 0; }
-  .meta { color: var(--muted); font-size: .85rem; margin: .25rem 0 1rem; }
+                  border-bottom: 1px solid var(--rule); padding-bottom: .4rem; margin-bottom: .75rem; }
+  h2.country-name { font: 600 1.3rem/1.2 var(--serif); margin: 0; }
+  .meta { color: var(--muted); font-size: .8rem; margin: 0 0 .75rem; }
   .status { color: var(--muted); }
-  .error { border: 1px solid var(--rule); padding: .75rem 1rem; border-radius: 4px; }
-  article { border-bottom: 1px solid var(--rule); padding: 1rem 0; }
-  article h3 { font: 600 1.1rem/1.35 var(--serif); margin: 0 0 .4rem; }
-  article p { margin: .4rem 0; }
-  .conflict { color: var(--muted); font-size: .92rem; border-left: 2px solid var(--rule); padding-left: .75rem; }
-  ul.sources { list-style: none; padding: 0; margin: .4rem 0 0; font-size: .92rem; }
-  ul.sources li { padding: .1rem 0; }
-  ul.sources a { color: var(--accent); text-decoration: none; }
-  ul.sources a:hover { text-decoration: underline; }
-  h3.sub { font: 600 .95rem var(--sans); color: var(--muted); margin: 1.5rem 0 .5rem; }
-  ul.headlines { list-style: none; padding: 0; margin: 0; }
-  ul.headlines li { padding: .45rem 0; border-bottom: 1px solid var(--rule); }
-  ul.headlines a { color: var(--ink); text-decoration: none; }
-  ul.headlines a:hover { text-decoration: underline; }
-  ul.headlines .src { color: var(--muted); font-size: .8rem; }
+  .error { border: 1px solid var(--rule); padding: .6rem .9rem; border-radius: 4px; }
+  h3.block { font: 600 .8rem var(--sans); color: var(--muted); margin: 1.25rem 0 .4rem; }
+
+  /* Aufklappbare Einträge */
+  details { border-bottom: 1px solid var(--rule); }
+  summary {
+    cursor: pointer; padding: .7rem 1.6rem .7rem 0; position: relative; list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "+"; position: absolute; right: .2rem; top: .55rem; color: var(--muted); font-size: 1.2rem;
+  }
+  details[open] > summary::after { content: "−"; }
+  summary .title { font-weight: 600; }
+  .body { padding: 0 0 .9rem; }
+  .body p { margin: .3rem 0; }
+  .body .src { color: var(--muted); font-size: .85rem; }
+  .body a { color: var(--accent); }
+  .conflict { color: var(--muted); font-size: .9rem; border-left: 2px solid var(--rule); padding-left: .6rem; }
+  ul.sources { list-style: none; padding: 0; margin: .4rem 0 0; font-size: .9rem; }
+  ul.sources li { padding: .15rem 0; }
+  ul.sources a { color: var(--accent); }
+  details.more > summary { font-weight: 600; color: var(--muted); }
   footer { margin-top: 2rem; font-size: .8rem; color: var(--muted); }
 </style>
 </head>
@@ -65,7 +74,7 @@
   <header>
     <div>
       <h1>Nachrichtenüberblick</h1>
-      <div class="version">Version 1.1.4</div>
+      <div class="version">Version 1.1.5</div>
     </div>
     <button id="reload" type="button">Aktualisieren</button>
   </header>
@@ -89,18 +98,18 @@
   </section>
 
   <footer>
-    <p>Eine Meldung erscheint nur, wenn zwei unabhängige Quellen dasselbe Ereignis melden. Das ist keine Faktenprüfung. Schlagzeilen aus anderen Sprachen sind maschinell ins Deutsche übersetzt. Prüfen Sie wichtige Aussagen über die Originallinks.</p>
+    <p>Eine Meldung erscheint unter „Bestätigt“ nur, wenn zwei unabhängige Quellen dasselbe Ereignis melden. Das ist keine Faktenprüfung. Die Auswahl der wichtigsten Meldungen und die Kurzfassungen erstellt ein KI-Modell. Prüfen Sie wichtige Aussagen über die Originallinks.</p>
   </footer>
 </main>
 
 <script>
 const WORKER_URL = "https://nachrichten-worker.zzbuk.workers.dev/news";
 const TTL_MS = 30 * 60 * 1000;
-const CACHE_PREFIX = "nachrichten-1.1.4-";
+const CACHE_PREFIX = "nachrichten-1.1.5-";
 const FIXED_CODES = ["DE", "HR"];
+const TOP_COUNT = 5; // Anzahl der sofort sichtbaren Schlagzeilen
 
-// Drittes Land. Leere Auswahl "" blendet den Bereich aus.
-// Weitere Länder hier und im Worker unter COUNTRIES eintragen.
+// Drittes Land. Leere Auswahl "" blendet den Bereich aus und ruft nichts ab.
 const SELECTABLE = { "": "Ausgeblendet", RO: "Rumänien" };
 
 const $ = (id) => document.getElementById(id);
@@ -122,66 +131,86 @@ function safeHref(url) {
   } catch { return null; }
 }
 
-function renderCluster(c) {
-  const article = el("article", {}, [
-    el("h3", { text: c.topic }),
-    el("p", { text: c.summary }),
-  ]);
-  if (c.conflicts) article.append(el("p", { class: "conflict", text: "Abweichende Darstellung: " + c.conflicts }));
-  const list = el("ul", { class: "sources" });
-  for (const s of c.sources) {
-    const href = safeHref(s.link);
-    const label = `${s.src}: ${s.title}`;
-    const li = el("li");
-    if (href) li.append(el("a", { href, target: "_blank", rel: "noopener noreferrer", text: label }));
-    else li.textContent = label;
-    list.append(li);
-  }
-  article.append(list);
-  return article;
+function linkTo(url, text) {
+  const href = safeHref(url);
+  return href ? el("a", { href, target: "_blank", rel: "noopener noreferrer", text }) : el("span", { text });
 }
 
-function renderCountry(body, data) {
+// Bestätigte Meldung: aufklappbar, Kurzfassung, alle Quellen mit Link
+function renderCluster(c) {
+  const body = el("div", { class: "body" }, [el("p", { text: c.summary })]);
+  if (c.conflicts) body.append(el("p", { class: "conflict", text: "Abweichend: " + c.conflicts }));
+  const list = el("ul", { class: "sources" });
+  for (const s of c.sources) {
+    list.append(el("li", {}, [linkTo(s.link, `${s.src}: ${s.title}`)]));
+  }
+  body.append(list);
+  return el("details", {}, [
+    el("summary", {}, [el("span", { class: "title", text: c.topic })]),
+    body,
+  ]);
+}
+
+// Einzelne Schlagzeile: aufklappbar, Kurzfassung und Link zum Original
+function renderHeadline(h) {
+  const body = el("div", { class: "body" }, [
+    el("p", { text: h.summaryDe || "Keine Kurzfassung verfügbar." }),
+    el("p", { class: "src", text: h.src }),
+    el("p", {}, [linkTo(h.link, "Originalartikel öffnen")]),
+  ]);
+  return el("details", {}, [
+    el("summary", {}, [el("span", { class: "title", text: h.titleDe })]),
+    body,
+  ]);
+}
+
+function renderCountry(container, data) {
   const nodes = [];
   const time = new Date(data.generated).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
   nodes.push(el("p", { class: "meta", text: `Stand ${time}` }));
 
   if (data.error) nodes.push(el("p", { class: "error", text: data.error }));
-  for (const c of data.clusters) nodes.push(renderCluster(c));
-  if (!data.error && !data.clusters.length) {
-    nodes.push(el("p", { class: "status", text: "Keine Meldung, die von zwei Quellen bestätigt wurde." }));
+
+  if (data.clusters.length) {
+    nodes.push(el("h3", { class: "block", text: "Bestätigt von mehreren Quellen" }));
+    for (const c of data.clusters) nodes.push(renderCluster(c));
   }
 
-  if (data.headlines.length) {
-    nodes.push(el("h3", { class: "sub", text: "Weitere Schlagzeilen" }));
-    const ul = el("ul", { class: "headlines" });
-    for (const h of data.headlines) {
-      const href = safeHref(h.link);
-      const title = href
-        ? el("a", { href, target: "_blank", rel: "noopener noreferrer", text: h.titleDe })
-        : el("span", { text: h.titleDe });
-      ul.append(el("li", {}, [title, el("div", { class: "src", text: h.src })]));
+  const headlines = data.headlines || [];
+  if (headlines.length) {
+    nodes.push(el("h3", { class: "block", text: "Wichtigste Meldungen" }));
+    for (const h of headlines.slice(0, TOP_COUNT)) nodes.push(renderHeadline(h));
+
+    const rest = headlines.slice(TOP_COUNT);
+    if (rest.length) {
+      const more = el("details", { class: "more" }, [
+        el("summary", { text: `Weitere Meldungen (${rest.length})` }),
+      ]);
+      for (const h of rest) more.append(renderHeadline(h));
+      nodes.push(more);
     }
-    nodes.push(ul);
+  } else if (!data.error && !data.clusters.length) {
+    nodes.push(el("p", { class: "status", text: "Keine Meldungen gefunden." }));
   }
-  body.replaceChildren(...nodes);
+
+  container.replaceChildren(...nodes);
 }
 
-async function loadCountry(code, body, force = false) {
-  body.replaceChildren(el("p", { class: "status", text: "Lade Meldungen …" }));
+async function loadCountry(code, container, force = false) {
+  container.replaceChildren(el("p", { class: "status", text: "Lade Meldungen …" }));
   const key = CACHE_PREFIX + code;
   try {
     if (!force) {
       const cached = JSON.parse(localStorage.getItem(key) || "null");
-      if (cached && Date.now() - cached.at < TTL_MS) { renderCountry(body, cached.data); return; }
+      if (cached && Date.now() - cached.at < TTL_MS) { renderCountry(container, cached.data); return; }
     }
     const res = await fetch(`${WORKER_URL}?country=${encodeURIComponent(code)}`);
-    if (!res.ok) throw new Error(`Server antwortet mit ${res.status}.`);
+    if (!res.ok) throw new Error(`Server antwortet mit ${res.status}`);
     const data = await res.json();
     localStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
-    renderCountry(body, data);
+    renderCountry(container, data);
   } catch (err) {
-    body.replaceChildren(el("p", {
+    container.replaceChildren(el("p", {
       class: "error",
       text: `Die Meldungen konnten nicht geladen werden (${err.message || "unbekannter Fehler"}).`,
     }));
@@ -197,15 +226,12 @@ for (const [code, name] of Object.entries(SELECTABLE)) {
   select.append(el("option", { value: code, text: name, ...(code === extraCode ? { selected: "selected" } : {}) }));
 }
 
-function showExtra() {
+function showExtra(force = false) {
   const section = $("s-extra");
-  if (!extraCode) {
-    section.hidden = true;
-    return;
-  }
+  if (!extraCode) { section.hidden = true; return; }
   section.hidden = false;
   $("extra-name").textContent = SELECTABLE[extraCode];
-  loadCountry(extraCode, $("b-extra"));
+  loadCountry(extraCode, $("b-extra"), force);
 }
 
 select.addEventListener("change", () => {
@@ -216,11 +242,10 @@ select.addEventListener("change", () => {
 
 function loadAll(force = false) {
   for (const code of FIXED_CODES) loadCountry(code, $(`b-${code}`), force);
-  if (extraCode) loadCountry(extraCode, $("b-extra"), force);
+  showExtra(force);
 }
 
-showExtra();
-for (const code of FIXED_CODES) loadCountry(code, $(`b-${code}`));
+loadAll();
 $("reload").addEventListener("click", () => loadAll(true));
 </script>
 </body>
