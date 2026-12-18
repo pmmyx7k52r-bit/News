@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Nachrichtenüberblick 1.1.0</title>
+<title>Nachrichtenüberblick 1.1.1</title>
 <style>
   :root {
     --paper: #F4F5F2;
@@ -84,12 +84,12 @@
   </section>
 
   <footer>
-    <p>Version 1.1.0. Eine Meldung erscheint nur, wenn zwei unabhängige Quellen dasselbe Ereignis melden. Das ist keine Faktenprüfung. Schlagzeilen aus anderen Sprachen sind maschinell ins Deutsche übersetzt. Prüfen Sie wichtige Aussagen über die Originallinks.</p>
+    <p>Version 1.1.1. Eine Meldung erscheint nur, wenn zwei unabhängige Quellen dasselbe Ereignis melden. Das ist keine Faktenprüfung. Schlagzeilen aus anderen Sprachen sind maschinell ins Deutsche übersetzt. Prüfen Sie wichtige Aussagen über die Originallinks.</p>
   </footer>
 </main>
 
 <script>
-const WORKER_URL = "https://DEIN-WORKER.DEIN-SUBDOMAIN.workers.dev/news";
+const WORKER_URL = "https://nachrichten-worker.zzbuk.workers.dev/news";
 const TTL_MS = 30 * 60 * 1000;
 const FIXED_CODES = ["DE", "HR"];
 // Weitere Länder hier eintragen und im Worker unter COUNTRIES ergänzen.
@@ -163,7 +163,7 @@ function renderCountry(body, data) {
 
 async function loadCountry(code, body, force = false) {
   body.replaceChildren(el("p", { class: "status", text: "Lade Meldungen …" }));
-  const key = `nachrichten-${code}-1.1.0`;
+  const key = `nachrichten-${code}-1.1.1`;
   try {
     if (!force) {
       const cached = JSON.parse(localStorage.getItem(key) || "null");
