@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Nachrichtenüberblick 1.1.1</title>
+<title>Nachrichtenüberblick 1.1.2</title>
 <style>
   :root {
     --paper: #F4F5F2;
@@ -84,7 +84,7 @@
   </section>
 
   <footer>
-    <p>Version 1.1.1. Eine Meldung erscheint nur, wenn zwei unabhängige Quellen dasselbe Ereignis melden. Das ist keine Faktenprüfung. Schlagzeilen aus anderen Sprachen sind maschinell ins Deutsche übersetzt. Prüfen Sie wichtige Aussagen über die Originallinks.</p>
+    <p>Version 1.1.2. Eine Meldung erscheint nur, wenn zwei unabhängige Quellen dasselbe Ereignis melden. Das ist keine Faktenprüfung. Schlagzeilen aus anderen Sprachen sind maschinell ins Deutsche übersetzt. Prüfen Sie wichtige Aussagen über die Originallinks.</p>
   </footer>
 </main>
 
@@ -163,7 +163,7 @@ function renderCountry(body, data) {
 
 async function loadCountry(code, body, force = false) {
   body.replaceChildren(el("p", { class: "status", text: "Lade Meldungen …" }));
-  const key = `nachrichten-${code}-1.1.1`;
+  const key = `nachrichten-${code}-1.1.2`;
   try {
     if (!force) {
       const cached = JSON.parse(localStorage.getItem(key) || "null");
@@ -177,7 +177,7 @@ async function loadCountry(code, body, force = false) {
   } catch (err) {
     body.replaceChildren(el("p", {
       class: "error",
-      text: `Die Meldungen konnten nicht geladen werden. ${err.message || ""} Prüfen Sie die Verbindung oder die Worker-URL in dieser Datei.`,
+      text: `Die Meldungen konnten nicht geladen werden. Grund: ${err.message || "unbekannt"}. Adresse: ${WORKER_URL}?country=${code}`,
     }));
   }
 }
