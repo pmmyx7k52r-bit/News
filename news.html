@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Nachrichtenüberblick 1.2.0</title>
+<title>Nachrichtenüberblick 1.2.1</title>
 <style>
   :root {
     --paper: #F4F5F2;
@@ -80,7 +80,7 @@
   <header>
     <div>
       <h1>Nachrichtenüberblick</h1>
-      <div class="version">Version 1.2.0</div>
+      <div class="version">Version 1.2.1</div>
     </div>
     <button id="reload" type="button">Aktualisieren</button>
   </header>
@@ -103,9 +103,19 @@
     <div id="b-extra"></div>
   </section>
 
-  <section class="country" id="s-RU">
-    <div class="country-head"><h2 class="country-name">Stimmen aus Russland (TASS, staatlich)</h2></div>
-    <div id="b-RU"></div>
+  <section class="country" id="s-ukraine">
+    <div class="country-head"><h2 class="country-name">Ukraine-Krieg</h2></div>
+    <div id="b-ukraine"></div>
+  </section>
+
+  <section class="country" id="s-palestine">
+    <div class="country-head"><h2 class="country-name">Israel und Palästina</h2></div>
+    <div id="b-palestine"></div>
+  </section>
+
+  <section class="country" id="s-iran">
+    <div class="country-head"><h2 class="country-name">Iran</h2></div>
+    <div id="b-iran"></div>
   </section>
 
   <footer>
@@ -116,8 +126,9 @@
 <script>
 const WORKER_URL = "https://nachrichten-worker.zzbuk.workers.dev/news";
 const TTL_MS = 30 * 60 * 1000;
-const CACHE_PREFIX = "nachrichten-1.2.0-";
-const FIXED_CODES = ["DE", "HR", "RU"];
+const CACHE_PREFIX = "nachrichten-1.2.1-";
+const FIXED_CODES = ["DE", "HR"];
+const AREA_CODES = ["ukraine", "palestine", "iran"];
 const TOP_COUNT = 5; // Anzahl der sofort sichtbaren Schlagzeilen
 
 // Drittes Land. Leere Auswahl "" blendet den Bereich aus und ruft nichts ab.
@@ -297,8 +308,30 @@ select.addEventListener("change", () => {
   showExtra();
 });
 
+async function loadArea(key, container, force = false) {
+  container.replaceChildren(el("p", { class: "status", text: "Lade Meldungen …" }));
+  const cacheKey = CACHE_PREFIX + "area-" + key;
+  try {
+    if (!force) {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (cached && Date.now() - cached.at < TTL_MS) { renderCountry(container, cached.data); return; }
+    }
+    const res = await fetch(`${WORKER_URL}?area=${encodeURIComponent(key)}`);
+    if (!res.ok) throw new Error(`Server antwortet mit ${res.status}`);
+    const data = await res.json();
+    localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), data }));
+    renderCountry(container, data);
+  } catch (err) {
+    container.replaceChildren(el("p", {
+      class: "error",
+      text: `Die Meldungen konnten nicht geladen werden (${err.message || "unbekannter Fehler"}).`,
+    }));
+  }
+}
+
 function loadAll(force = false) {
   for (const code of FIXED_CODES) loadCountry(code, $(`b-${code}`), force);
+  for (const key of AREA_CODES) loadArea(key, $(`b-${key}`), force);
   showExtra(force);
 }
 
