@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Nachrichtenüberblick 1.1.5</title>
+<title>Nachrichtenüberblick 1.2.0</title>
 <style>
   :root {
     --paper: #F4F5F2;
@@ -66,6 +66,12 @@
   ul.sources li { padding: .15rem 0; }
   ul.sources a { color: var(--accent); }
   details.more > summary { font-weight: 600; color: var(--muted); }
+  .more-views { margin-top: .6rem; }
+  button.small { font-size: .85rem; padding: .3rem .7rem; }
+  .related-list { list-style: none; padding: 0; margin: .5rem 0 0; }
+  .related-list li { padding: .5rem 0; border-top: 1px solid var(--rule); }
+  .related-list a { color: var(--accent); }
+  .related-list .note { color: var(--muted); font-size: .9rem; margin: .2rem 0 0; }
   footer { margin-top: 2rem; font-size: .8rem; color: var(--muted); }
 </style>
 </head>
@@ -74,7 +80,7 @@
   <header>
     <div>
       <h1>Nachrichtenüberblick</h1>
-      <div class="version">Version 1.1.5</div>
+      <div class="version">Version 1.2.0</div>
     </div>
     <button id="reload" type="button">Aktualisieren</button>
   </header>
@@ -97,6 +103,11 @@
     <div id="b-extra"></div>
   </section>
 
+  <section class="country" id="s-RU">
+    <div class="country-head"><h2 class="country-name">Stimmen aus Russland (TASS, staatlich)</h2></div>
+    <div id="b-RU"></div>
+  </section>
+
   <footer>
     <p>Eine Meldung erscheint unter „Bestätigt“ nur, wenn zwei unabhängige Quellen dasselbe Ereignis melden. Das ist keine Faktenprüfung. Die Auswahl der wichtigsten Meldungen und die Kurzfassungen erstellt ein KI-Modell. Prüfen Sie wichtige Aussagen über die Originallinks.</p>
   </footer>
@@ -105,12 +116,12 @@
 <script>
 const WORKER_URL = "https://nachrichten-worker.zzbuk.workers.dev/news";
 const TTL_MS = 30 * 60 * 1000;
-const CACHE_PREFIX = "nachrichten-1.1.5-";
-const FIXED_CODES = ["DE", "HR"];
+const CACHE_PREFIX = "nachrichten-1.2.0-";
+const FIXED_CODES = ["DE", "HR", "RU"];
 const TOP_COUNT = 5; // Anzahl der sofort sichtbaren Schlagzeilen
 
 // Drittes Land. Leere Auswahl "" blendet den Bereich aus und ruft nichts ab.
-const SELECTABLE = { "": "Ausgeblendet", RO: "Rumänien" };
+const SELECTABLE = { "": "Ausgeblendet", RO: "Rumänien", AT: "Österreich" };
 
 const $ = (id) => document.getElementById(id);
 
@@ -151,6 +162,48 @@ function renderCluster(c) {
   ]);
 }
 
+const RELATED_URL = WORKER_URL.replace(/\/news$/, "/related");
+
+async function loadRelated(title) {
+  const res = await fetch(`${RELATED_URL}?title=${encodeURIComponent(title)}`);
+  if (!res.ok) throw new Error(`Server antwortet mit ${res.status}`);
+  return res.json();
+}
+
+function renderRelated(data) {
+  if (data.error) return [el("p", { class: "error", text: data.error })];
+  if (!data.related.length) {
+    return [el("p", { class: "status", text: "Keine weiteren Meldungen zu diesem Ereignis aus den Quellen." })];
+  }
+  const ul = el("ul", { class: "related-list" });
+  for (const r of data.related) {
+    ul.append(el("li", {}, [
+      el("div", { class: "src", text: `${r.country} · ${r.src}` }),
+      linkTo(r.link, r.titleDe),
+      el("p", { class: "note", text: r.note }),
+    ]));
+  }
+  return [el("p", { class: "meta", text: "Meldungen zum gleichen Ereignis aus anderen Quellen:" }), ul];
+}
+
+function relatedSection(h) {
+  const box = el("div", { class: "related" });
+  const btn = el("button", { type: "button", class: "small", text: "Andere Sichtweisen anzeigen" });
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    box.replaceChildren(el("p", { class: "status", text: "Suche in allen Quellen …" }));
+    try {
+      const data = await loadRelated(h.titleDe || h.title);
+      box.replaceChildren(...renderRelated(data));
+      btn.hidden = true;
+    } catch (err) {
+      box.replaceChildren(el("p", { class: "error", text: `Die Suche ist fehlgeschlagen (${err.message || "unbekannt"}).` }));
+      btn.disabled = false;
+    }
+  });
+  return el("div", { class: "more-views" }, [btn, box]);
+}
+
 // Einzelne Schlagzeile: aufklappbar, Kurzfassung und Link zum Original
 function renderHeadline(h) {
   const body = el("div", { class: "body" }, [
@@ -158,6 +211,7 @@ function renderHeadline(h) {
     el("p", { class: "src", text: h.src }),
     el("p", {}, [linkTo(h.link, "Originalartikel öffnen")]),
   ]);
+  body.append(relatedSection(h));
   return el("details", {}, [
     el("summary", {}, [el("span", { class: "title", text: h.titleDe })]),
     body,
@@ -227,9 +281,12 @@ for (const [code, name] of Object.entries(SELECTABLE)) {
 }
 
 function showExtra(force = false) {
-  const section = $("s-extra");
-  if (!extraCode) { section.hidden = true; return; }
-  section.hidden = false;
+  // Das Auswahlfeld bleibt immer sichtbar, damit man das Land wieder einschalten kann
+  if (!extraCode) {
+    $("extra-name").textContent = "Drittes Land";
+    $("b-extra").replaceChildren(el("p", { class: "status", text: "Ausgeblendet. Wähle im Feld oben ein Land aus." }));
+    return;
+  }
   $("extra-name").textContent = SELECTABLE[extraCode];
   loadCountry(extraCode, $("b-extra"), force);
 }
